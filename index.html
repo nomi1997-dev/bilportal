@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bilhandel Portal</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <section id="login-view" class="login-layout">
+        <div class="login-intro">
+          <p class="eyebrow">Intern portal</p>
+          <h1>Bilhandel, kostnader og salg i én arbeidsflate</h1>
+          <p class="lead">
+            Hold oversikt over innkjøp, reparasjoner, faste kostnader, salg og
+            resultat per bil. Eksporter perioder til Excel-kompatibel fil når du
+            trenger regnskap eller rapport.
+          </p>
+          <div class="credential-card">
+            <strong>Demo-brukere</strong>
+            <p><span>Superbruker</span> hovedbruker / super123</p>
+            <p><span>Admin</span> nauman / admin123</p>
+          </div>
+        </div>
+
+        <form id="login-form" class="panel auth-card">
+          <div class="section-heading">
+            <p class="eyebrow">Innlogging</p>
+            <h2>Logg inn</h2>
+          </div>
+          <label>
+            Brukernavn
+            <input name="username" type="text" autocomplete="username" required />
+          </label>
+          <label>
+            Passord
+            <input name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <p id="login-error" class="form-message form-message--error hidden" role="alert"></p>
+          <button class="primary-button" type="submit">Gå til portalen</button>
+        </form>
+      </section>
+
+      <section id="app-view" class="app-shell hidden">
+        <header class="topbar panel">
+          <div class="topbar-title-block">
+            <p class="eyebrow" id="topbar-eyebrow">Bilhandel Portal</p>
+            <h1 id="topbar-main-title">Driftsoversikt</h1>
+            <p id="topbar-context" class="topbar-context hidden" aria-live="polite"></p>
+          </div>
+          <div class="topbar-actions">
+            <div class="user-chip">
+              <span>Innlogget som</span>
+              <strong id="current-user-name"></strong>
+              <small id="current-user-role"></small>
+            </div>
+            <button id="logout-button" class="secondary-button" type="button">Logg ut</button>
+          </div>
+        </header>
+
+        <div class="portal-layout">
+          <aside class="sidebar panel">
+            <nav id="portal-nav" class="portal-nav">
+              <button class="nav-link is-active" data-page="dashboard" type="button">Dashboard</button>
+              <button class="nav-link" data-page="vehicles" type="button">Biler</button>
+              <button class="nav-link" data-page="expenses" type="button">Kostnader</button>
+              <button class="nav-link" data-page="reports" type="button">Rapporter</button>
+              <button class="nav-link" data-page="documents" type="button">Dokumenter</button>
+              <button class="nav-link" data-page="users" type="button">Brukere</button>
+              <button class="nav-link" data-page="settings" type="button">Innstillinger</button>
+            </nav>
+          </aside>
+
+          <main class="dashboard">
+            <section id="page-dashboard" class="portal-page">
+              <section class="panel metrics">
+                <article class="metric-card">
+                  <span>Aktive biler</span>
+                  <strong id="metric-active-vehicles">0</strong>
+                </article>
+                <article class="metric-card">
+                  <span>Bundet kapital</span>
+                  <strong id="metric-invested">0 kr</strong>
+                </article>
+                <article class="metric-card">
+                  <span>Faste kostnader</span>
+                  <strong id="metric-fixed-costs">0 kr</strong>
+                </article>
+                <article class="metric-card metric-card--accent">
+                  <span>Realisert fortjeneste</span>
+                  <strong id="metric-realized-profit">0 kr</strong>
+                </article>
+              </section>
+
+              <section class="content-grid">
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Rapporter</p>
+                    <h2>Månedsoversikt</h2>
+                  </div>
+                  <div id="dashboard-monthly-report" class="report-list"></div>
+                </section>
+
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Integrasjon</p>
+                    <h2>Fiken status</h2>
+                  </div>
+                  <div id="integration-status-widget" class="integration-status-widget">
+                    <p id="integration-configured">Ikke konfigurert</p>
+                    <p id="integration-source">Kilde: ingen</p>
+                    <p id="integration-pending">Venter: 0</p>
+                    <p id="integration-failed">Feilet: 0</p>
+                    <p id="integration-synced">Synket: 0</p>
+                    <p id="integration-last-synced">Sist synket: aldri</p>
+                    <button id="integration-open-failed" class="mini-button" type="button">Vis feilede poster</button>
+                  </div>
+                </section>
+
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Tips</p>
+                    <h2>Verktøy du bør ha i portalen</h2>
+                  </div>
+                  <div id="tools-list" class="tips-list"></div>
+                </section>
+              </section>
+
+              <section class="panel">
+                <div class="section-heading">
+                  <p class="eyebrow">Biler</p>
+                  <h2>Bilportefølje</h2>
+                </div>
+                <div id="dashboard-vehicle-list" class="vehicle-list"></div>
+              </section>
+            </section>
+
+            <section id="page-vehicles" class="portal-page hidden">
+              <section class="content-grid">
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Bilregister</p>
+                    <h2 id="vehicle-form-title">Legg til bil</h2>
+                  </div>
+                  <form id="vehicle-form" class="form-grid">
+                    <input id="vehicle-id" name="id" type="hidden" />
+                    <label>
+                      Bilnavn
+                      <input name="title" type="text" placeholder="F.eks. BMW 320D" required />
+                    </label>
+                    <label>
+                      Registreringsnummer
+                      <input name="plate" type="text" placeholder="AB12345" required />
+                    </label>
+                    <label>
+                      VIN
+                      <input name="vin" type="text" placeholder="Valgfritt" />
+                    </label>
+                    <label>
+                      Innkjøpsdato
+                      <input name="purchaseDate" type="date" required />
+                    </label>
+                    <label>
+                      Innkjøpspris
+                      <input name="purchasePrice" type="number" min="0" step="0.01" required />
+                    </label>
+                    <label>
+                      Forventet salgspris
+                      <input name="askingPrice" type="number" min="0" step="0.01" />
+                    </label>
+                    <label>
+                      Onsket margin
+                      <input name="desiredMargin" type="number" min="0" step="0.01" placeholder="F.eks. 20000" />
+                    </label>
+                    <label>
+                      Laveste akseptable salgspris
+                      <input name="minAcceptPrice" type="number" min="0" step="0.01" placeholder="F.eks. 115000" />
+                    </label>
+                    <label>
+                      Ansvarlig
+                      <select id="vehicle-owner" name="assignedUserId"></select>
+                    </label>
+                    <label>
+                      Status
+                      <select id="vehicle-status" name="status">
+                        <option value="Klargjøres">Klargjøres</option>
+                        <option value="Til salgs">Til salgs</option>
+                        <option value="Solgt">Solgt</option>
+                      </select>
+                    </label>
+                    <label class="full-width">
+                      Notat
+                      <textarea name="notes" rows="3" placeholder="Skader, planlagt arbeid, annonsering, historikk"></textarea>
+                    </label>
+                    <div class="form-actions full-width">
+                      <button class="primary-button" type="submit">Lagre bil</button>
+                      <button id="vehicle-cancel" class="secondary-button" type="button">Avbryt</button>
+                    </div>
+                  </form>
+                </section>
+
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Kontroll</p>
+                    <h2>Filtrer bilporteføljen</h2>
+                  </div>
+                  <form id="vehicle-filter-form" class="form-grid compact-form">
+                    <label>
+                      Status
+                      <select id="filter-vehicle-status" name="status">
+                        <option value="all">Alle</option>
+                        <option value="Klargjøres">Klargjøres</option>
+                        <option value="Til salgs">Til salgs</option>
+                        <option value="Solgt">Solgt</option>
+                      </select>
+                    </label>
+                    <label>
+                      Ansvarlig
+                      <select id="filter-vehicle-owner" name="owner">
+                        <option value="all">Alle</option>
+                      </select>
+                    </label>
+                    <label class="full-width">
+                      Søk
+                      <input id="filter-vehicle-search" name="search" type="text" placeholder="Bilnavn, reg.nr eller VIN" />
+                    </label>
+                  </form>
+                  <div class="portfolio-block">
+                    <div class="section-heading section-heading--tight">
+                      <p class="eyebrow">Biler</p>
+                      <h2>Bilportefølje</h2>
+                    </div>
+                    <p id="vehicle-debug" class="portfolio-hint" aria-live="polite"></p>
+                    <div id="vehicle-list" class="vehicle-list"></div>
+                  </div>
+                </section>
+              </section>
+            </section>
+
+            <section id="page-vehicle-detail" class="portal-page hidden">
+              <nav id="vehicle-breadcrumb" class="vehicle-breadcrumb" aria-label="Sti">
+                <button type="button" class="breadcrumb-back" id="vehicle-breadcrumb-back">
+                  ← Tilbake til biler
+                </button>
+                <span class="breadcrumb-sep" aria-hidden="true">/</span>
+                <span id="breadcrumb-vehicle-label" class="breadcrumb-current"></span>
+              </nav>
+              <section class="panel vehicle-detail-panel">
+                <div class="section-heading">
+                  <p class="eyebrow" id="vehicle-detail-eyebrow">Bilside</p>
+                  <h2 id="vehicle-detail-title" class="vehicle-detail-heading">Biloversikt</h2>
+                  <p id="vehicle-detail-sub" class="vehicle-detail-sub hidden"></p>
+                </div>
+                <div id="vehicle-detail-content"></div>
+              </section>
+
+              <section class="content-grid">
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Arbeid På Bil</p>
+                    <h2>Legg til kostnad · <span id="detail-active-vehicle-label">—</span></h2>
+                  </div>
+                  <form id="detail-expense-form" class="form-grid">
+                    <label>
+                      Kategori
+                      <input name="category" type="text" placeholder="Service, deler, frakt..." required />
+                    </label>
+                    <label>
+                      Beløp
+                      <input name="amount" type="number" min="0" step="0.01" required />
+                    </label>
+                    <label>
+                      Dato
+                      <input id="detail-expense-date" name="date" type="date" required />
+                    </label>
+                    <label>
+                      Gjentakende
+                      <select name="recurring">
+                        <option value="Nei">Nei</option>
+                        <option value="Månedlig">Månedlig</option>
+                        <option value="Kvartalsvis">Kvartalsvis</option>
+                        <option value="Årlig">Årlig</option>
+                      </select>
+                    </label>
+                    <label class="full-width">
+                      Beskrivelse
+                      <textarea name="description" rows="3" placeholder="Beskriv kostnaden"></textarea>
+                    </label>
+                    <label class="full-width">
+                      Kvittering / vedlegg (valgfritt)
+                      <input name="receipt" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic" />
+                      <small>Maks 15 MB. Støtter PDF, JPG, PNG, WEBP, HEIC.</small>
+                    </label>
+                    <button class="primary-button" type="submit">Lagre kostnad</button>
+                  </form>
+                </section>
+
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Arbeid På Bil</p>
+                    <h2>Last opp dokument · <span id="detail-active-vehicle-label-doc">—</span></h2>
+                  </div>
+                  <form id="detail-document-form" class="form-grid" enctype="multipart/form-data">
+                    <label>
+                      Dokument
+                      <input name="document" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic" required />
+                      <small>Maks 15 MB. Støtter PDF, JPG, PNG, WEBP, HEIC.</small>
+                    </label>
+                    <label>
+                      Tittel
+                      <input name="label" type="text" placeholder="Kjøpekontrakt, kvittering..." />
+                    </label>
+                    <label class="full-width">
+                      Notat
+                      <textarea name="notes" rows="3" placeholder="Hva er dokumentet?"></textarea>
+                    </label>
+                    <button class="primary-button" type="submit">Last opp dokument</button>
+                  </form>
+                </section>
+              </section>
+
+              <section class="panel">
+                <div class="section-heading">
+                  <p class="eyebrow">Arbeid På Bil</p>
+                  <h2>Registrer salg · <span id="detail-active-vehicle-label-sale">—</span></h2>
+                </div>
+                <form id="detail-sale-form" class="form-grid">
+                  <label>
+                    Salgsdato
+                    <input id="detail-sale-date" name="saleDate" type="date" required />
+                  </label>
+                  <label>
+                    Salgspris
+                    <input name="salePrice" type="number" min="0" step="0.01" required />
+                  </label>
+                  <label>
+                    Kjøper
+                    <input name="buyerName" type="text" placeholder="Navn eller firma" />
+                  </label>
+                  <label class="full-width">
+                    Notat
+                    <textarea name="saleNotes" rows="3" placeholder="Kommentar til salget"></textarea>
+                  </label>
+                  <button class="primary-button" type="submit">Marker som solgt</button>
+                </form>
+              </section>
+            </section>
+
+            <section id="page-expenses" class="portal-page hidden">
+              <section class="content-grid">
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Kostnader</p>
+                    <h2 id="expense-form-title">Før bilkostnad eller fast utgift</h2>
+                  </div>
+                  <form id="expense-form" class="form-grid">
+                    <input id="expense-id" name="id" type="hidden" />
+                    <label>
+                      Type utgift
+                      <select id="expense-scope" name="scope">
+                        <option value="vehicle">Bilkostnad</option>
+                        <option value="fixed">Fast utgift</option>
+                        <option value="operations">Drift/verksted</option>
+                        <option value="marketing">Markedsføring/annonse</option>
+                        <option value="admin">Administrasjon</option>
+                      </select>
+                    </label>
+                    <label>
+                      Bil
+                      <select id="expense-vehicle" name="vehicleId"></select>
+                    </label>
+                    <label>
+                      Kategori
+                      <input name="category" type="text" placeholder="Service, frakt, annonse, husleie..." required />
+                    </label>
+                    <label>
+                      Beløp
+                      <input name="amount" type="number" min="0" step="0.01" required />
+                    </label>
+                    <label>
+                      Dato
+                      <input id="expense-date" name="date" type="date" required />
+                    </label>
+                    <label>
+                      Gjentakende
+                      <select name="recurring">
+                        <option value="Nei">Nei</option>
+                        <option value="Månedlig">Månedlig</option>
+                        <option value="Kvartalsvis">Kvartalsvis</option>
+                        <option value="Årlig">Årlig</option>
+                      </select>
+                    </label>
+                    <label class="full-width">
+                      Beskrivelse
+                      <textarea name="description" rows="3" placeholder="Hva gjelder kostnaden?"></textarea>
+                    </label>
+                    <label>
+                      Leverandør
+                      <input name="vendorName" type="text" placeholder="F.eks. Mekonomen" required />
+                    </label>
+                    <label>
+                      Bilagstype
+                      <select name="voucherType" required>
+                        <option value="receipt">Kvittering</option>
+                        <option value="invoice">Faktura</option>
+                      </select>
+                    </label>
+                    <label>
+                      MVA-kode
+                      <select name="vatCode" required>
+                        <option value="high">Høy sats</option>
+                        <option value="low">Lav sats</option>
+                        <option value="none">Uten mva</option>
+                      </select>
+                    </label>
+                    <label>
+                      Konto/Kategori
+                      <input name="ledgerAccount" type="text" placeholder="F.eks. 6550" required />
+                    </label>
+                    <label>
+                      Betalingsmetode
+                      <select name="paymentMethod" required>
+                        <option value="bank">Bank</option>
+                        <option value="card">Kort</option>
+                        <option value="cash">Kontant</option>
+                      </select>
+                    </label>
+                    <label class="full-width">
+                      Kvittering / vedlegg (valgfritt)
+                      <input name="receipt" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic" />
+                      <small>Maks 15 MB. Støtter PDF, JPG, PNG, WEBP, HEIC.</small>
+                    </label>
+                    <div class="form-actions full-width">
+                      <button class="primary-button" type="submit">Lagre kostnad</button>
+                      <button id="expense-cancel" class="secondary-button" type="button">Avbryt</button>
+                    </div>
+                  </form>
+                </section>
+
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Kontroll</p>
+                    <h2>Filtrer kostnader</h2>
+                  </div>
+                  <form id="expense-filter-form" class="form-grid compact-form">
+                    <label>
+                      Type
+                      <select id="filter-expense-scope" name="scope">
+                        <option value="all">Alle</option>
+                        <option value="vehicle">Bilkostnad</option>
+                        <option value="fixed">Fast utgift</option>
+                        <option value="operations">Drift/verksted</option>
+                        <option value="marketing">Markedsføring/annonse</option>
+                        <option value="admin">Administrasjon</option>
+                      </select>
+                    </label>
+                    <label>
+                      Periode
+                      <select id="filter-expense-period" name="period">
+                        <option value="all">Hele perioden</option>
+                        <option value="thisMonth">Denne måneden</option>
+                        <option value="last30">Siste 30 dager</option>
+                      </select>
+                    </label>
+                    <label class="full-width">
+                      Kategori eller bil
+                      <input id="filter-expense-search" name="search" type="text" placeholder="Service, lokalleie, BMW..." />
+                    </label>
+                    <div class="form-actions full-width">
+                      <button id="expense-filter-reset" class="secondary-button" type="button">Rydd filter</button>
+                    </div>
+                  </form>
+                </section>
+              </section>
+
+              <section class="panel">
+                <div class="section-heading">
+                  <p class="eyebrow">Historikk</p>
+                  <h2>Transaksjoner og faste kostnader</h2>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Dato</th>
+                        <th>Type</th>
+                        <th>Bil</th>
+                        <th>Kategori</th>
+                        <th>Beløp</th>
+                        <th>Opprettet av</th>
+                        <th>Kvittering</th>
+                        <th>Synk</th>
+                        <th>Handlinger</th>
+                      </tr>
+                    </thead>
+                    <tbody id="expenses-table"></tbody>
+                  </table>
+                </div>
+              </section>
+            </section>
+
+            <section id="page-reports" class="portal-page hidden">
+              <section class="content-grid">
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Rapporter</p>
+                    <h2>Månedsoversikt</h2>
+                  </div>
+                  <div id="reports-monthly-report" class="report-list"></div>
+                </section>
+
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Rapporter</p>
+                    <h2>Resultat per bil</h2>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Bil</th>
+                          <th>Status</th>
+                          <th>Total kost</th>
+                          <th>Salgspris / målpris</th>
+                          <th>Margin</th>
+                          <th>Lagerdager</th>
+                        </tr>
+                      </thead>
+                      <tbody id="vehicle-report-table"></tbody>
+                    </table>
+                  </div>
+                </section>
+              </section>
+
+              <section class="panel">
+                <div class="section-heading">
+                  <p class="eyebrow">Eksport</p>
+                  <h2>Lag Excel-fil for valgt periode</h2>
+                </div>
+                <form id="export-form" class="form-grid">
+                  <label>
+                    Fra dato
+                    <input id="export-start" name="startDate" type="date" required />
+                  </label>
+                  <label>
+                    Til dato
+                    <input id="export-end" name="endDate" type="date" required />
+                  </label>
+                  <label>
+                    Innhold
+                    <select name="exportType">
+                      <option value="all">Alt</option>
+                      <option value="vehicles">Biltransaksjoner</option>
+                      <option value="fixed">Faste kostnader</option>
+                      <option value="sales">Salg</option>
+                    </select>
+                  </label>
+                  <label>
+                    Filnavn
+                    <input name="filename" type="text" placeholder="bilhandel-rapport" />
+                  </label>
+                  <p id="export-message" class="form-message full-width hidden"></p>
+                  <button class="primary-button" type="submit">Eksporter CSV til Excel</button>
+                </form>
+              </section>
+            </section>
+
+            <section id="page-documents" class="portal-page hidden">
+              <section class="content-grid">
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Dokumenter</p>
+                    <h2>Last opp dokument til bil</h2>
+                  </div>
+                  <form id="document-form" class="form-grid" enctype="multipart/form-data">
+                    <label>
+                      Bil
+                      <select id="document-vehicle" name="vehicleId" required></select>
+                    </label>
+                    <label>
+                      Dokument
+                      <input name="document" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic" required />
+                      <small>Maks 15 MB. Støtter PDF, JPG, PNG, WEBP, HEIC.</small>
+                    </label>
+                    <label>
+                      Tittel
+                      <input name="label" type="text" placeholder="Kjøpekontrakt, servicehistorikk..." />
+                    </label>
+                    <label class="full-width">
+                      Notat
+                      <textarea name="notes" rows="3" placeholder="Hva er dokumentet?"></textarea>
+                    </label>
+                    <button class="primary-button" type="submit">Last opp dokument</button>
+                  </form>
+                </section>
+
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Salg</p>
+                    <h2>Registrer salg av bil</h2>
+                  </div>
+                  <form id="sale-form" class="form-grid">
+                    <label>
+                      Bil
+                      <select id="sale-vehicle" name="vehicleId" required></select>
+                    </label>
+                    <label>
+                      Salgsdato
+                      <input id="sale-date" name="saleDate" type="date" required />
+                    </label>
+                    <label>
+                      Salgspris
+                      <input name="salePrice" type="number" min="0" step="0.01" required />
+                    </label>
+                    <label>
+                      Kjøper
+                      <input name="buyerName" type="text" placeholder="Navn eller firma" />
+                    </label>
+                    <label class="full-width">
+                      Notat
+                      <textarea name="saleNotes" rows="3" placeholder="Eventuelle kommentarer om salget"></textarea>
+                    </label>
+                    <button class="primary-button" type="submit">Marker som solgt</button>
+                  </form>
+                </section>
+              </section>
+            </section>
+
+            <section id="page-users" class="portal-page hidden">
+              <section id="user-admin-panel" class="panel hidden">
+                <div class="section-heading">
+                  <p class="eyebrow">Brukere</p>
+                  <h2>Opprett kontoer</h2>
+                </div>
+                <form id="user-form" class="form-grid">
+                  <label>
+                    Navn
+                    <input name="name" type="text" required />
+                  </label>
+                  <label>
+                    Brukernavn
+                    <input name="username" type="text" required />
+                  </label>
+                  <label>
+                    Rolle
+                    <select name="role">
+                      <option value="admin">Admin</option>
+                      <option value="staff">Medarbeider</option>
+                    </select>
+                  </label>
+                  <label>
+                    Midlertidig passord
+                    <input name="password" type="text" required />
+                  </label>
+                  <p id="user-message" class="form-message full-width hidden"></p>
+                  <button class="primary-button" type="submit">Opprett bruker</button>
+                </form>
+                <div class="table-wrap compact-table">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Navn</th>
+                        <th>Brukernavn</th>
+                        <th>Rolle</th>
+                        <th>Status</th>
+                        <th>Handlinger</th>
+                      </tr>
+                    </thead>
+                    <tbody id="users-table"></tbody>
+                  </table>
+                </div>
+              </section>
+            </section>
+
+            <section id="page-settings" class="portal-page hidden">
+              <section class="content-grid">
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Sikkerhet</p>
+                    <h2>Bytt passord</h2>
+                  </div>
+                  <form id="password-form" class="form-grid">
+                    <label>
+                      Nåværende passord
+                      <input name="currentPassword" type="password" required />
+                    </label>
+                    <label>
+                      Nytt passord
+                      <input name="newPassword" type="password" required />
+                    </label>
+                    <p id="password-message" class="form-message full-width hidden"></p>
+                    <button class="primary-button" type="submit">Oppdater passord</button>
+                  </form>
+                </section>
+
+                <section class="panel">
+                  <div class="section-heading">
+                    <p class="eyebrow">Kontroll</p>
+                    <h2>Neste steg for drift</h2>
+                  </div>
+                  <form id="fiken-settings-form" class="form-grid">
+                    <label>
+                      Fiken API base
+                      <input id="fiken-api-base" name="apiBase" type="url" placeholder="Valgfritt override (ellers miljøvariabel)" />
+                    </label>
+                    <label>
+                      Fiken API token
+                      <input id="fiken-api-token" name="token" type="password" placeholder="Valgfritt override (ellers miljøvariabel)" />
+                    </label>
+                    <p id="fiken-message" class="form-message full-width hidden"></p>
+                    <div class="form-actions full-width">
+                      <button class="secondary-button" type="submit" name="action" value="save">Lagre kryptert</button>
+                      <button class="primary-button" type="submit" name="action" value="test">Test Fiken-tilkobling</button>
+                      <button class="secondary-button" type="submit" name="action" value="retry">Prøv feilede synk på nytt</button>
+                    </div>
+                  </form>
+                  <ul class="roadmap-list">
+                    <li>HTTPS og reverse proxy foran appen.</li>
+                    <li>Backup av database og dokumenter.</li>
+                    <li>Mer detaljert tilgangsstyring per bruker.</li>
+                    <li>Automatiske rapporter og bedre eksport.</li>
+                  </ul>
+                </section>
+              </section>
+            </section>
+          </main>
+        </div>
+      </section>
+    </div>
+
+    <div id="app-loading" class="app-loading" aria-live="polite" aria-busy="true">
+      <div class="app-loading__card">
+        <div class="app-loading__spinner" aria-hidden="true"></div>
+        <p>Laster portal …</p>
+      </div>
+    </div>
+
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-relevant="additions text"></div>
+
+    <script type="module" src="/dist/client.js?v=20260326-9"></script>
+  </body>
+</html>
